@@ -10,6 +10,9 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <!-- Chart.js for beautiful charts -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Flatpickr CSS for professional Date Picker formatting -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/themes/material_green.css">
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
         body {
@@ -24,6 +27,25 @@
         }
         .border-tan-kieu {
             border-color: #1b5e20;
+        }
+        /* Fix Flatpickr altInput Tailwind style copying */
+        .flatpickr-input[readonly] {
+            background-color: #ffffff;
+        }
+        /* Custom scrollbar for better UX */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
         }
     </style>
 </head>
@@ -47,12 +69,32 @@
                     </p>
                 </div>
             </div>
-            <div class="flex flex-wrap items-center gap-2 md:self-end">
+            
+            <!-- CHU KỲ THEO DÕI NĂM (RESET ĐIỂM THEO THÁNG) -->
+            <div class="flex flex-wrap items-center gap-3 md:self-end">
                 <div class="bg-emerald-50 text-emerald-800 text-xs font-semibold px-3 py-1.5 rounded-full border border-emerald-200">
                     <i class="fa-solid fa-file-shield mr-1"></i> Tài liệu nội bộ lưu hành
                 </div>
-                <div class="bg-blue-50 text-blue-800 text-xs font-semibold px-3 py-1.5 rounded-full border border-blue-200">
-                    <i class="fa-solid fa-clock mr-1"></i> Chu kỳ tháng: <span id="current-month-label">06/2026</span>
+                
+                <!-- BỘ CHỌN THÁNG THEO DÕI -->
+                <div class="flex items-center space-x-2 bg-white border border-gray-300 rounded-lg px-2.5 py-1 shadow-sm">
+                    <label for="period-selector" class="text-xs font-bold text-gray-700 flex items-center gap-1">
+                        <i class="fa-solid fa-calendar-days text-emerald-700"></i> Kỳ Đánh Giá:
+                    </label>
+                    <select id="period-selector" onchange="changePeriod()" class="text-xs font-bold text-emerald-800 bg-transparent border-none focus:ring-0 cursor-pointer outline-none">
+                        <option value="2026-01">Tháng 01/2026</option>
+                        <option value="2026-02">Tháng 02/2026</option>
+                        <option value="2026-03">Tháng 03/2026</option>
+                        <option value="2026-04">Tháng 04/2026</option>
+                        <option value="2026-05">Tháng 05/2026</option>
+                        <option value="2026-06" selected>Tháng 06/2026</option>
+                        <option value="2026-07">Tháng 07/2026</option>
+                        <option value="2026-08">Tháng 08/2026</option>
+                        <option value="2026-09">Tháng 09/2026</option>
+                        <option value="2026-10">Tháng 10/2026</option>
+                        <option value="2026-11">Tháng 11/2026</option>
+                        <option value="2026-12">Tháng 12/2026</option>
+                    </select>
                 </div>
             </div>
         </div>
@@ -66,8 +108,10 @@
             <div class="absolute -right-8 -bottom-8 opacity-10 text-9xl font-bold">SALES ADMIN</div>
             <div class="relative z-10">
                 <span class="text-xs font-semibold tracking-wider bg-white/20 px-3 py-1 rounded-full uppercase">Hệ Thống Phối Hợp Kế Toán - Kho - Quản Lý</span>
-                <h2 class="text-2xl md:text-3xl font-extrabold mt-2">BÁO CÁO HIỆU SUẤT & THEO DÕI LỖI VẬN HÀNH</h2>
-                <p class="text-emerald-100 text-sm mt-1 max-w-2xl">Áp dụng cơ chế điểm gốc $100$ điểm. Tự động tính điểm khấu trừ, phân tích mức phạt lũy tiến và theo dõi biên bản vi phạm theo đúng Quy chế.</p>
+                <h2 class="text-2xl md:text-3xl font-extrabold mt-2">THEO DÕI LỖI VẬN HÀNH & HIỆU SUẤT TÍCH LŨY NĂM</h2>
+                <p class="text-emerald-100 text-sm mt-1.5 max-w-3xl">
+                    <i class="fa-solid fa-circle-info mr-1"></i> <strong>Cơ chế tự động Reset hàng tháng:</strong> Mỗi tháng bắt đầu lại với điểm gốc <strong>100 điểm</strong>. Lỗi ghi nhận tháng nào chỉ trừ điểm tháng đó. Số Biên bản vi phạm (BBVP) cũ trong hồ sơ nhân sự vẫn được cộng dồn để tính lũy tiến kỷ luật khi điểm tháng hiện hành tụt dưới 65.
+                </p>
             </div>
         </div>
 
@@ -75,10 +119,10 @@
         <div class="border-b border-gray-200 mb-6 flex overflow-x-auto whitespace-nowrap scrollbar-none">
             <nav class="flex space-x-4" aria-label="Tabs">
                 <button onclick="switchTab('dashboard')" id="tab-btn-dashboard" class="border-b-2 border-emerald-600 text-emerald-600 px-3 py-2 text-sm font-semibold flex items-center gap-2">
-                    <i class="fa-solid fa-chart-line"></i> Dashboard Tổng Hợp
+                    <i class="fa-solid fa-chart-line"></i> Dashboard Tổng Hợp <span id="tab-month-badge" class="ml-1 bg-emerald-100 text-emerald-800 text-[10px] px-1.5 py-0.5 rounded-full font-bold">06/2026</span>
                 </button>
                 <button onclick="switchTab('log')" id="tab-btn-log" class="border-b-2 border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300 px-3 py-2 text-sm font-semibold flex items-center gap-2">
-                    <i class="fa-solid fa-list-check"></i> Nhật Ký Lỗi Trong Tháng
+                    <i class="fa-solid fa-list-check"></i> Nhật Ký Lỗi Trong Kỳ
                 </button>
                 <button onclick="switchTab('staff')" id="tab-btn-staff" class="border-b-2 border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300 px-3 py-2 text-sm font-semibold flex items-center gap-2">
                     <i class="fa-solid fa-users"></i> Danh Sách Sales Admin
@@ -102,14 +146,14 @@
                 </div>
                 <div class="bg-white p-5 rounded-xl border border-gray-200 shadow-sm flex items-center justify-between">
                     <div>
-                        <p class="text-xs font-semibold text-gray-500 uppercase tracking-wider">Tổng số lỗi ghi nhận</p>
+                        <p class="text-xs font-semibold text-gray-500 uppercase tracking-wider">Lỗi ghi nhận trong tháng</p>
                         <h3 class="text-2xl font-bold text-gray-900 mt-1 text-red-600" id="stat-total-errors">0</h3>
                     </div>
                     <div class="p-3 bg-red-50 text-red-600 rounded-lg"><i class="fa-solid fa-circle-exclamation text-xl"></i></div>
                 </div>
                 <div class="bg-white p-5 rounded-xl border border-gray-200 shadow-sm flex items-center justify-between">
                     <div>
-                        <p class="text-xs font-semibold text-gray-500 uppercase tracking-wider">Đang bị cảnh cáo (S < 80)</p>
+                        <p class="text-xs font-semibold text-gray-500 uppercase tracking-wider">Nhân sự Cảnh Cáo (S &lt; 80)</p>
                         <h3 class="text-2xl font-bold text-gray-900 mt-1 text-amber-600" id="stat-warning-staff">0</h3>
                     </div>
                     <div class="p-3 bg-amber-50 text-amber-600 rounded-lg"><i class="fa-solid fa-triangle-exclamation text-xl"></i></div>
@@ -128,7 +172,7 @@
                 <!-- Visual Chart -->
                 <div class="bg-white p-5 rounded-xl border border-gray-200 shadow-sm lg:col-span-2">
                     <h3 class="text-sm font-bold text-gray-900 uppercase tracking-wider mb-4 flex items-center gap-2">
-                        <i class="fa-solid fa-chart-bar text-emerald-600"></i> Biểu đồ so sánh điểm số Sales Admin
+                        <i class="fa-solid fa-chart-bar text-emerald-600"></i> Biểu đồ so sánh điểm số Sales Admin trong kỳ tuyển chọn <span id="chart-month-label" class="text-emerald-700"></span>
                     </h3>
                     <div class="h-64 relative">
                         <canvas id="scoreChart"></canvas>
@@ -137,7 +181,7 @@
                 <!-- Distribution by Department -->
                 <div class="bg-white p-5 rounded-xl border border-gray-200 shadow-sm">
                     <h3 class="text-sm font-bold text-gray-900 uppercase tracking-wider mb-4 flex items-center gap-2">
-                        <i class="fa-solid fa-circle-pie text-emerald-600"></i> Phân bổ lỗi theo bộ phận
+                        <i class="fa-solid fa-circle-pie text-emerald-600"></i> Phân bổ lỗi theo bộ phận ghi nhận
                     </h3>
                     <div class="h-64 relative">
                         <canvas id="deptChart"></canvas>
@@ -150,13 +194,13 @@
                 <div class="p-5 border-b border-gray-100 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-gray-50">
                     <div>
                         <h3 class="font-bold text-gray-900 flex items-center gap-2 text-base">
-                            <i class="fa-solid fa-table-list text-tan-kieu"></i> BẢNG ĐIỂM KPI & XẾP HẠNG KỶ LUẬT THÁNG
+                            <i class="fa-solid fa-table-list text-tan-kieu"></i> BẢNG ĐIỂM KPI & XẾP HẠNG KỶ LUẬT KỲ <span id="table-month-label" class="text-emerald-700 font-extrabold"></span>
                         </h3>
-                        <p class="text-xs text-gray-500 mt-0.5">Tự động kết hợp điểm lỗi thực tế trong tháng và số Biên bản vi phạm (BBVP) có hiệu lực cũ để đưa ra Cấp độ xử lý tích lũy.</p>
+                        <p class="text-xs text-gray-500 mt-0.5">Tự động kết hợp điểm lỗi thực tế trong tháng này và số Biên bản vi phạm (BBVP) lưu hồ sơ cũ để đưa ra Cấp độ xử lý tương ứng.</p>
                     </div>
                     <div class="flex gap-2 w-full sm:w-auto">
                         <button onclick="exportToExcel()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs px-3.5 py-2 rounded-lg shadow-sm transition flex items-center gap-1.5 w-full sm:w-auto justify-center">
-                            <i class="fa-solid fa-file-excel"></i> Xuất File Báo Cáo
+                            <i class="fa-solid fa-file-excel"></i> Xuất Báo Cáo Hiệu Suất Kỳ
                         </button>
                     </div>
                 </div>
@@ -168,10 +212,10 @@
                                 <th class="px-4 py-3 text-center">Điểm Gốc</th>
                                 <th class="px-4 py-3 text-center text-red-600 bg-red-50/50">Lỗi Nặng (-5đ)</th>
                                 <th class="px-4 py-3 text-center text-amber-600 bg-amber-50/50">Lỗi Nhẹ (-2đ)</th>
-                                <th class="px-4 py-3 text-center">BB Trực Tiếp</th>
-                                <th class="px-4 py-3 text-center font-bold text-emerald-700">Điểm Cuối (S)</th>
-                                <th class="px-4 py-3 text-center">BBVP Đang Có</th>
-                                <th class="px-4 py-3 text-center">Cấp độ & Xử lý</th>
+                                <th class="px-4 py-3 text-center">BB Trực Tiếp Tháng</th>
+                                <th class="px-4 py-3 text-center font-bold text-emerald-700">Điểm Cuối Tháng (S)</th>
+                                <th class="px-4 py-3 text-center">BBVP Hồ Sơ Gốc</th>
+                                <th class="px-4 py-3 text-center">Cấp độ & Xử lý kỳ này</th>
                                 <th class="px-4 py-3 text-center">Hành động</th>
                             </tr>
                         </thead>
@@ -185,7 +229,7 @@
 
         <!-- TAB CONTENT: ERROR LOG -->
         <div id="tab-log" class="space-y-6 hidden">
-            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div class="grid grid-cols-1 lg:grid-cols-4 gap-6">
                 <!-- Log Entry Form -->
                 <div class="bg-white p-5 rounded-xl border border-gray-200 shadow-sm lg:col-span-1 h-fit">
                     <h3 class="text-sm font-bold text-gray-900 uppercase tracking-wider mb-4 pb-2 border-b border-gray-100 flex items-center gap-2">
@@ -194,7 +238,8 @@
                     <form id="error-log-form" onsubmit="handleLogError(event)" class="space-y-4">
                         <div>
                             <label class="block text-xs font-bold text-gray-700 mb-1">Ngày ghi nhận *</label>
-                            <input type="date" id="log-date" required class="w-full text-sm border border-gray-300 rounded-lg p-2 focus:ring-emerald-500 focus:border-emerald-500">
+                            <!-- Sử dụng input dạng text kèm theo thiết lập altInput cho Flatpickr hiển thị dd/mm/yyyy chuẩn xác khi điền -->
+                            <input type="text" id="log-date" placeholder="Chọn ngày (dd/mm/yyyy)..." required class="w-full text-sm border border-gray-300 rounded-lg p-2 focus:ring-emerald-500 focus:border-emerald-500 font-medium">
                         </div>
                         <div>
                             <label class="block text-xs font-bold text-gray-700 mb-1">Bộ phận phát hiện *</label>
@@ -216,16 +261,16 @@
                             <label class="block text-xs font-bold text-gray-700 mb-1">Mã & Nội dung lỗi *</label>
                             <select id="log-error-code" required class="w-full text-sm border border-gray-300 rounded-lg p-2 focus:ring-emerald-500 focus:border-emerald-500">
                                 <option value="">Hãy chọn bộ phận trước...</option>
-                                <!-- Populated by JS based on dept selection -->
+                                <!-- Populated by JS -->
                             </select>
                         </div>
                         <div>
                             <label class="block text-xs font-bold text-gray-700 mb-1">Mô tả hành vi chi tiết *</label>
-                            <textarea id="log-desc" rows="3" required placeholder="Ghi nhận rõ số đơn hàng, mã sản phẩm hoặc bối cảnh vi phạm..." class="w-full text-sm border border-gray-300 rounded-lg p-2 focus:ring-emerald-500 focus:border-emerald-500"></textarea>
+                            <textarea id="log-desc" rows="3" required placeholder="Ghi nhận rõ số đơn hàng, mã sản phẩm hoặc bối cảnh vi phạm chi tiết..." class="w-full text-sm border border-gray-300 rounded-lg p-2 focus:ring-emerald-500 focus:border-emerald-500"></textarea>
                         </div>
                         <div>
-                            <label class="block text-xs font-bold text-gray-700 mb-1">Người ghi nhận lỗi *</label>
-                            <input type="text" id="log-reporter" required placeholder="Họ và tên người phát hiện" class="w-full text-sm border border-gray-300 rounded-lg p-2 focus:ring-emerald-500 focus:border-emerald-500">
+                            <label class="block text-xs font-bold text-gray-700 mb-1">Người phát hiện/ghi nhận *</label>
+                            <input type="text" id="log-reporter" required placeholder="Họ và tên người ghi nhận lỗi" class="w-full text-sm border border-gray-300 rounded-lg p-2 focus:ring-emerald-500 focus:border-emerald-500 font-medium">
                         </div>
                         <div class="pt-2 flex gap-2">
                             <button type="submit" class="w-full bg-tan-kieu hover:bg-emerald-700 text-white font-semibold text-xs py-2.5 px-4 rounded-lg shadow-sm transition">
@@ -238,22 +283,28 @@
                     </form>
                 </div>
 
-                <!-- Log Interactive Grid -->
-                <div class="bg-white p-5 rounded-xl border border-gray-200 shadow-sm lg:col-span-2">
+                <!-- Log Interactive Grid (Chiếm 3/4 chiều rộng để hiển thị bảng rõ hơn) -->
+                <div class="bg-white p-5 rounded-xl border border-gray-200 shadow-sm lg:col-span-3">
                     <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-4 pb-3 border-b border-gray-100">
                         <div>
                             <h3 class="text-sm font-bold text-gray-900 uppercase tracking-wider flex items-center gap-2">
-                                <i class="fa-solid fa-receipt text-emerald-600"></i> Bảng ghi nhận nhật ký lỗi
+                                <i class="fa-solid fa-receipt text-emerald-600"></i> Bảng ghi nhận nhật ký lỗi <span id="log-month-label" class="text-emerald-700"></span>
                             </h3>
-                            <p class="text-xs text-gray-500 mt-0.5">Danh sách các lỗi phát sinh trong kỳ của các phòng ban.</p>
+                            <p class="text-xs text-gray-500 mt-0.5">Hiển thị chi tiết lỗi, nội dung mô tả, người ghi nhận trực tiếp theo kỳ được chọn.</p>
                         </div>
-                        <div class="flex items-center gap-2 w-full sm:w-auto">
-                            <select id="filter-log-dept" onchange="renderLogTable()" class="text-xs border border-gray-300 rounded-lg p-2">
+                        <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+                            <!-- Bộ lọc bộ phận phát hiện lỗi -->
+                            <select id="filter-log-dept" onchange="renderLogTable()" class="text-xs border border-gray-300 rounded-lg p-2 bg-white outline-none">
                                 <option value="All">Tất cả bộ phận ghi nhận</option>
-                                <option value="Kế toán">Chỉ Kế toán</option>
-                                <option value="Kho">Chỉ Kho Vận</option>
-                                <option value="Quản lý">Chỉ Quản lý trực tiếp</option>
+                                <option value="Kế toán">Kế toán</option>
+                                <option value="Kho">Kho Vận</option>
+                                <option value="Quản lý">Quản lý trực tiếp</option>
                             </select>
+                            
+                            <!-- NÚT XUẤT EXCEL NHẬT KÝ LỖI -->
+                            <button onclick="exportLogsToExcel()" class="bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs px-3 py-2 rounded-lg shadow-sm transition flex items-center gap-1.5 justify-center">
+                                <i class="fa-solid fa-file-excel"></i> Xuất Excel Nhật Ký
+                            </button>
                         </div>
                     </div>
                     
@@ -261,19 +312,23 @@
                         <table class="min-w-full divide-y divide-gray-200 text-xs text-left" id="tbl-error-logs">
                             <thead class="bg-gray-50 text-gray-700 uppercase font-bold">
                                 <tr>
-                                    <th class="px-3 py-2.5">Ngày</th>
-                                    <th class="px-3 py-2.5">Nhân sự</th>
-                                    <th class="px-3 py-2.5">Bộ phận phát hiện</th>
-                                    <th class="px-3 py-2.5">Mã Lỗi</th>
-                                    <th class="px-3 py-2.5">Phạt</th>
-                                    <th class="px-3 py-2.5">Trạng thái phê duyệt</th>
-                                    <th class="px-3 py-2.5 text-center">Thao tác</th>
+                                    <th class="px-3 py-2.5 w-24">Ngày lỗi</th>
+                                    <th class="px-3 py-2.5 w-32">Sales Admin</th>
+                                    <th class="px-3 py-2.5 w-28">Bộ phận ghi</th>
+                                    <th class="px-3 py-2.5 w-20">Mã Lỗi</th>
+                                    <th class="px-3 py-2.5 min-w-[200px]">Mô tả hành vi chi tiết</th>
+                                    <th class="px-3 py-2.5 w-16 text-center">Phạt</th>
+                                    <th class="px-3 py-2.5 w-28">Người ghi nhận</th>
+                                    <th class="px-3 py-2.5 w-16 text-center">Thao tác</th>
                                 </tr>
                             </thead>
                             <tbody id="log-table-body" class="divide-y divide-gray-100 text-gray-600">
                                 <!-- Populated by JS -->
                             </tbody>
                         </table>
+                    </div>
+                    <div class="mt-3 text-[11px] text-gray-400 italic">
+                        * Ghi chú: Danh sách nhật ký bên trên tự động lọc theo Kỳ đánh giá được chọn ở góc phải Header. Chỉ các lỗi trong tháng này mới làm giảm điểm S của kỳ hiện hành.
                     </div>
                 </div>
             </div>
@@ -296,7 +351,7 @@
                         <input type="text" id="new-staff-code" placeholder="Ví dụ: TK-SAD06" class="w-full text-sm border border-gray-300 rounded-lg p-2">
                     </div>
                     <div>
-                        <label class="block text-xs font-bold text-gray-700 mb-1">Số Biên bản vi phạm (BBVP) hiện có hiệu lực *</label>
+                        <label class="block text-xs font-bold text-gray-700 mb-1">Số BBVP lưu trong hồ sơ gốc *</label>
                         <input type="number" id="new-staff-bbvp" min="0" max="4" value="0" class="w-full text-sm border border-gray-300 rounded-lg p-2">
                     </div>
                     <div>
@@ -311,7 +366,7 @@
             <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
                 <div class="p-5 border-b border-gray-100 bg-gray-50">
                     <h3 class="font-bold text-gray-900 text-sm uppercase tracking-wider">Hồ Sơ Nhân Sự Đang Được Quản Lý</h3>
-                    <p class="text-xs text-gray-500 mt-1">Các dữ liệu về Biên bản vi phạm (BBVP) cũ này được dùng làm tham số để tự động lũy tiến mức phạt tháng khi điểm tổng kết của nhân viên bị rơi xuống dưới 65 điểm (S < 65).</p>
+                    <p class="text-xs text-gray-500 mt-1">Các dữ liệu về Biên bản vi phạm (BBVP) cũ này được dùng làm tham số cố định trong hồ sơ gốc để tính mức lũy tiến hình phạt khi điểm tháng tụt dốc.</p>
                 </div>
                 <div class="overflow-x-auto">
                     <table class="min-w-full divide-y divide-gray-200 text-sm text-left">
@@ -319,8 +374,8 @@
                             <tr>
                                 <th class="px-6 py-3">Mã NV</th>
                                 <th class="px-6 py-3">Họ và Tên</th>
-                                <th class="px-6 py-3 text-center">Số BBVP hiệu lực trong hồ sơ</th>
-                                <th class="px-6 py-3 text-center">Trạng thái xóa kỷ luật tích lũy (S >= 80 trong 3 tháng liên tiếp)</th>
+                                <th class="px-6 py-3 text-center">Số BBVP hiệu lực trong hồ sơ gốc</th>
+                                <th class="px-6 py-3 text-center">Xóa kỷ luật tích lũy</th>
                                 <th class="px-6 py-3 text-center">Hành động</th>
                             </tr>
                         </thead>
@@ -424,6 +479,10 @@
         </div>
     </footer>
 
+    <!-- Flatpickr JS (for professional Date Formatting and custom input views) -->
+    <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+    <script src="https://cdn.jsdelivr.net/npm/flatpickr/dist/l10n/vn.js"></script>
+
     <!-- JS LOGIC AND PRE-LOADED DATA -->
     <script>
         // MASTER RULE DATA
@@ -460,6 +519,8 @@
 
         // APPLICATION STATE
         let appState = {
+            // Chu kỳ mặc định khi load app ban đầu
+            currentPeriod: "2026-06",
             staff: [
                 { code: "TK-SAD01", name: "Nguyễn Thị Thúy Vân", baseBBVP: 0 },
                 { code: "TK-SAD02", name: "Trần Lê Kim Chi", baseBBVP: 1 },
@@ -467,18 +528,25 @@
                 { code: "TK-SAD04", name: "Lê Hoàng Bảo Ngọc", baseBBVP: 2 },
                 { code: "TK-SAD05", name: "Đặng Thị Phương Thảo", baseBBVP: 0 }
             ],
+            // Database lưu trữ tất cả lỗi của cả năm (phân loại qua thuộc tính date)
             logs: [
-                { id: 1, date: "2026-06-02", staffCode: "TK-SAD02", dept: "Kế toán", code: "SA_KT_01", desc: "Nhập sai số lô cho đơn hàng Bệnh Viện Đa Khoa Kiên Giang, sai mã hóa đơn đỏ GTGT.", reporter: "Oanh Vy", approved: "Approved" },
-                { id: 2, date: "2026-06-03", staffCode: "TK-SAD04", dept: "Kho", code: "SA_KH_02", desc: "Lên đơn hàng khống 10 chai cồn y tế khi thực tế kho đã hết số lượng tồn.", reporter: "Thành Kho", approved: "Approved" },
-                { id: 3, date: "2026-06-04", staffCode: "TK-SAD04", dept: "Quản lý", code: "SA_QL_06", desc: "Gửi báo cáo công nợ tuần muộn hơn 3 tiếng so với quy định không lý do.", reporter: "Yến Oanh", approved: "Approved" },
-                { id: 4, date: "2026-06-05", staffCode: "TK-SAD01", dept: "Quản lý", code: "SA_QL_08", desc: "Tranh cãi gay gắt với Khách hàng qua điện thoại thiếu chủ ngữ vị ngữ.", reporter: "Yến Oanh", approved: "Approved" },
-                { id: 5, date: "2026-06-06", staffCode: "TK-SAD02", dept: "Kế toán", code: "SA_KT_06", desc: "Bàn giao muộn Biên bản đối chiếu công nợ tháng 5 của đại lý Tân An.", reporter: "Oanh Vy", approved: "Cancelled" } // Example of guest cancelled
+                { id: 1, date: "2026-06-02", staffCode: "TK-SAD02", dept: "Kế toán", code: "SA_KT_01", desc: "Nhập sai số lô cho đơn hàng Bệnh Viện Đa Khoa Kiên Giang, sai mã hóa đơn đỏ GTGT.", reporter: "Oanh Vy" },
+                { id: 2, date: "2026-06-03", staffCode: "TK-SAD04", dept: "Kho", code: "SA_KH_02", desc: "Lên đơn hàng khống 10 chai cồn y tế khi thực tế kho đã hết số lượng tồn.", reporter: "Thành Kho" },
+                { id: 3, date: "2026-06-04", staffCode: "TK-SAD04", dept: "Quản lý", code: "SA_QL_06", desc: "Gửi báo cáo công nợ tuần muộn hơn 3 tiếng so với quy định không có lý do.", reporter: "Yến Oanh" },
+                { id: 4, date: "2026-06-05", staffCode: "TK-SAD01", dept: "Quản lý", code: "SA_QL_08", desc: "Giao tiếp với Khách hàng qua điện thoại thiếu chủ ngữ vị ngữ, thiếu lịch sự.", reporter: "Yến Oanh" },
+                { id: 5, date: "2026-05-15", staffCode: "TK-SAD02", dept: "Kế toán", code: "SA_KT_06", desc: "Bàn giao muộn Biên bản đối chiếu công nợ tháng 4 của đại lý Tân An về Kế toán.", reporter: "Oanh Vy" },
+                { id: 6, date: "2026-05-18", staffCode: "TK-SAD04", dept: "Kho", code: "SA_KH_01", desc: "Chọn sai kho tổng và kho phụ khiến lệnh xuất hàng bị lệch số liệu.", reporter: "Hùng Kho" }
             ]
         };
 
+        // GLOBAL FOR FLATPICKR INSTANCE
+        let fpInstance = null;
+
         // LOCAL STORAGE LOAD
         if(localStorage.getItem("tan_kieu_kpi_state")) {
-            appState = JSON.parse(localStorage.getItem("tan_kieu_kpi_state"));
+            const loadedState = JSON.parse(localStorage.getItem("tan_kieu_kpi_state"));
+            // Merge state to preserve new key structures
+            appState = { ...appState, ...loadedState };
         }
 
         // SAVE STATE FUNCTION
@@ -507,18 +575,69 @@
 
         // INITIAL LOAD & REFERENCE INJECT
         window.addEventListener('DOMContentLoaded', () => {
-            // Render error library
+            // Khởi tạo thư viện danh mục lỗi ở tab Catalog
             renderErrorLibraryTable('Kế toán', 'cat-kt-tbody');
             renderErrorLibraryTable('Kho', 'cat-kh-tbody');
             renderErrorLibraryTable('Quản lý', 'cat-ql-tbody');
             
-            // Render Select Options
+            // Đồng bộ bộ chọn chu kỳ từ state hiện tại
+            document.getElementById('period-selector').value = appState.currentPeriod;
+
+            // Khởi tạo Flatpickr cho ô chọn ngày nhập liệu lỗi
+            fpInstance = flatpickr("#log-date", {
+                locale: "vn",
+                altInput: true,
+                altFormat: "d/m/Y", // Định dạng hiển thị dd/mm/yyyy ra ngoài
+                dateFormat: "Y-m-d", // Giá trị ngầm bên trong để JS xử lý đồng bộ
+                allowInput: true,
+                disableMobile: "true"
+            });
+
+            // Đồng bộ danh sách dropdown form ghi lỗi
             populateAdminDropdowns();
             filterErrorSelection();
+            
+            // Thiết lập giá trị mặc định cho ô lịch chọn ngày
+            setDefaultLogDate();
 
-            // Run calculations
+            // Thực hiện tính toán và kết xuất dữ liệu
             calculateAndRender();
         });
+
+        // THAY ĐỔI CHU KỲ THÁNG ĐÁNH GIÁ (Reset điểm của tháng mới hoàn toàn)
+        function changePeriod() {
+            const selectedVal = document.getElementById('period-selector').value;
+            appState.currentPeriod = selectedVal;
+            
+            // Cập nhật lại giá trị mặc định của lịch phù hợp với tháng được chọn
+            setDefaultLogDate();
+            
+            // Tính toán và vẽ lại toàn bộ dữ liệu theo tháng mới chọn
+            saveState();
+        }
+
+        // RESET NGÀY MẶC ĐỊNH THEO KỲ ĐÃ CHỌN
+        function setDefaultLogDate() {
+            const period = appState.currentPeriod; // YYYY-MM
+            const today = new Date();
+            const todayStr = today.toISOString().split('T')[0];
+            
+            let targetDate = "";
+            // Nếu tháng hiện hành trùng với tháng của ngày thực tế, lấy ngày thực tế
+            if (todayStr.startsWith(period)) {
+                targetDate = todayStr;
+            } else {
+                // Ngược lại, lấy ngày đầu tiên của tháng thuộc kỳ được chọn
+                targetDate = `${period}-01`;
+            }
+
+            // Đồng bộ trực tiếp vào bộ điều khiển lịch Flatpickr
+            if (fpInstance) {
+                fpInstance.setDate(targetDate);
+            } else {
+                document.getElementById('log-date').value = targetDate;
+            }
+        }
 
         // POPULATE ADMIND DROPDOWNS
         function populateAdminDropdowns() {
@@ -574,69 +693,80 @@
         let deptChartInstance = null;
 
         function calculateAndRender() {
-            // Calculate scores
+            // Kỳ tháng đang làm việc
+            const period = appState.currentPeriod; 
+            const formattedPeriod = period.split('-').reverse().join('/'); // "06/2026"
+            
+            // Cập nhật nhãn thông tin
+            document.getElementById('tab-month-badge').innerText = formattedPeriod;
+            document.getElementById('chart-month-label').innerText = `Tháng ${formattedPeriod}`;
+            document.getElementById('table-month-label').innerText = `THÁNG ${formattedPeriod}`;
+            document.getElementById('log-month-label').innerText = `THÁNG ${formattedPeriod}`;
+
+            // Lọc các lỗi thuộc riêng tháng được chọn
+            const monthlyLogs = appState.logs.filter(l => l.date && l.date.startsWith(period));
+
+            // Tính toán hiệu suất từng nhân viên dựa trên lỗi thuộc tháng đang xét
             const staffPerformance = appState.staff.map(s => {
-                let n_n_n = 0; // count of -5pt errors
-                let n_n_l = 0; // count of -2pt errors
-                let directBBVP = 0; // Direct BBVPs issued instantly (e.g. SA_KT_04 or SA_QL_05)
+                let n_n_n = 0; // Số lỗi nặng (-5đ) trong tháng
+                let n_n_l = 0; // Số lỗi nhẹ (-2đ) trong tháng
+                let directBBVP = 0; // BBVP trực tiếp phát sinh từ lỗi tháng này
 
-                // Filter errors for this staff which are "Approved" (not cancelled)
-                const activeErrors = appState.logs.filter(l => l.staffCode === s.code && l.approved === "Approved");
+                // Lọc lỗi của nhân viên trong tháng đang xét
+                const activeErrorsThisMonth = monthlyLogs.filter(l => l.staffCode === s.code);
 
-                activeErrors.forEach(err => {
-                    // find details
-                    const catObj = ERRORS_CATALOG[err.dept].find(x => x.id === err.code);
+                activeErrorsThisMonth.forEach(err => {
+                    const catObj = ERRORS_CATALOG[err.dept]?.find(x => x.id === err.code);
                     if (catObj) {
                         if (catObj.pt === 5) n_n_n++;
                         if (catObj.pt === 2) n_n_l++;
                         
-                        // Check for direct BBVP violations
+                        // Kiểm tra lỗi có quy định lập biên bản trực tiếp lập tức
                         if (["SA_KT_04", "SA_QL_04", "SA_QL_05"].includes(err.code)) {
                             directBBVP++;
                         }
                     }
                 });
 
-                // S = 100 - SUM(Pnang*5) - SUM(Pnhe*2)
+                // S = 100 - SUM(Lỗi nặng * 5) - SUM(Lỗi nhẹ * 2) - Bắt đầu mới mỗi tháng
                 let s_score = 100 - (n_n_n * 5) - (n_n_l * 2);
                 if (s_score < 0) s_score = 0;
 
-                // Determine Level (Cấp độ xử lý)
+                // Các tham số kỷ luật lũy tiến kết hợp Hồ sơ gốc
+                const baseBBVP = s.baseBBVP || 0;
+                const totalBBVP = baseBBVP + directBBVP;
+
                 let level = "An toàn";
                 let ruleText = "Hoàn thành tốt công việc.";
                 let badgeClass = "bg-emerald-50 text-emerald-800 border-emerald-200";
 
-                // Base parameters
-                const baseBBVP = s.baseBBVP || 0;
-                const totalBBVP = baseBBVP + directBBVP;
-
                 if (s_score >= 80) {
                     level = "An toàn";
-                    ruleText = "Đạt yêu cầu";
+                    ruleText = "Đạt yêu cầu tháng";
                     badgeClass = "bg-emerald-50 text-emerald-800 border-emerald-200";
                 } else if (s_score >= 65 && s_score < 80) {
                     level = "Mức 1";
-                    ruleText = "Nhắc nhở/Khiển trách bằng lời nói";
+                    ruleText = "Nhắc nhở / Khiển trách bằng lời nói";
                     badgeClass = "bg-yellow-50 text-yellow-800 border-yellow-200";
                 } else {
-                    // S < 65: Progressive actions based on accumulated BBVP
-                    const totalProjectedBB = totalBBVP + 1; // current failure counts as +1 BBVP
+                    // S < 65: Áp dụng lũy tiến dựa trên số biên bản đã lưu trong hồ sơ gốc + trực tiếp phát sinh tháng này
+                    const totalProjectedBB = totalBBVP + 1; // Lần vi phạm dưới 65 này tính là +1 BBVP tiếp theo
                     
                     if (totalProjectedBB === 1) {
                         level = "Mức 2";
-                        ruleText = "Lập BBVP (Lần 1) & Trừ KPI tháng";
+                        ruleText = "Lập BBVP (Lần 1) & Trừ tiền lương hiệu suất KPI";
                         badgeClass = "bg-orange-50 text-orange-800 border-orange-200";
                     } else if (totalProjectedBB === 2) {
                         level = "Mức 3";
-                        ruleText = "Lập BBVP (Lần 2) & Đưa vào diện theo dõi đặc biệt";
+                        ruleText = "Lập BBVP (Lần 2) & Đưa vào danh sách giám sát đặc biệt";
                         badgeClass = "bg-red-50 text-red-800 border-red-200";
                     } else if (totalProjectedBB === 3) {
                         level = "Mức 4";
-                        ruleText = "Lập BBVP (Lần 3) & Kéo dài thời hạn nâng lương";
-                        badgeClass = "bg-rose-150 bg-rose-50 text-rose-800 border-rose-300";
+                        ruleText = "Lập BBVP (Lần 3) & Kéo dài thời hạn xét nâng lương";
+                        badgeClass = "bg-rose-100 text-rose-800 border-rose-300";
                     } else if (totalProjectedBB >= 4) {
                         level = "Mức 5";
-                        ruleText = "Lập BBVP & Thủ tục Đơn phương chấm dứt HĐLĐ (Thải hồi)";
+                        ruleText = "Đơn phương chấm dứt HĐLĐ (Quy trình thải hồi nhân sự)";
                         badgeClass = "bg-red-900 text-white border-transparent";
                     }
                 }
@@ -654,9 +784,9 @@
                 };
             });
 
-            // UPDATE STATS
+            // UPDATE STATS (Chỉ tính số liệu của tháng được chọn)
             document.getElementById('stat-total-staff').innerText = appState.staff.length;
-            document.getElementById('stat-total-errors').innerText = appState.logs.filter(l => l.approved === 'Approved').length;
+            document.getElementById('stat-total-errors').innerText = monthlyLogs.length;
             document.getElementById('stat-warning-staff').innerText = staffPerformance.filter(s => s.finalScore < 80).length;
             document.getElementById('stat-critical-staff').innerText = staffPerformance.filter(s => s.level === 'Mức 5').length;
 
@@ -682,7 +812,7 @@
                         </td>
                         <td class="px-4 py-3.5 text-center">
                             <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-gray-100 text-gray-800 border border-gray-300">
-                                ${s.totalBBVP} BBVP
+                                ${s.baseBBVP} BBVP
                             </span>
                         </td>
                         <td class="px-4 py-3.5">
@@ -721,7 +851,7 @@
                         </td>
                         <td class="px-6 py-4 text-center">
                             <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-50 text-emerald-800 border border-emerald-200">
-                                <i class="fa-solid fa-shield-halved mr-1"></i> Áp dụng tự động
+                                <i class="fa-solid fa-shield-halved mr-1"></i> Lưu hồ sơ năm
                             </span>
                         </td>
                         <td class="px-6 py-4 text-center">
@@ -744,7 +874,6 @@
             const names = staffPerformanceData.map(s => s.name);
             const scores = staffPerformanceData.map(s => s.finalScore);
             
-            // Destroy existing charts to prevent memory leak / duplicate drawing
             if (scoreChartInstance) scoreChartInstance.destroy();
             if (deptChartInstance) deptChartInstance.destroy();
 
@@ -775,9 +904,12 @@
             });
 
             // Department count chart
-            const ktCount = appState.logs.filter(l => l.dept === 'Kế toán' && l.approved === 'Approved').length;
-            const khoCount = appState.logs.filter(l => l.dept === 'Kho' && l.approved === 'Approved').length;
-            const qlCount = appState.logs.filter(l => l.dept === 'Quản lý' && l.approved === 'Approved').length;
+            const period = appState.currentPeriod;
+            const monthlyLogs = appState.logs.filter(l => l.date && l.date.startsWith(period));
+            
+            const ktCount = monthlyLogs.filter(l => l.dept === 'Kế toán').length;
+            const khoCount = monthlyLogs.filter(l => l.dept === 'Kho').length;
+            const qlCount = monthlyLogs.filter(l => l.dept === 'Quản lý').length;
 
             const ctxDept = document.getElementById('deptChart').getContext('2d');
             deptChartInstance = new Chart(ctxDept, {
@@ -800,63 +932,68 @@
             });
         }
 
-        // RENDERING DYNAMIC LOG ENTRIES
+        // RENDERING DYNAMIC LOG ENTRIES WITH CUSTOMIZED COLUMNS
         function renderLogTable() {
             const filterDept = document.getElementById('filter-log-dept').value;
             const tbody = document.getElementById('log-table-body');
             tbody.innerHTML = '';
 
-            let filteredLogs = appState.logs;
+            // Chỉ hiển thị nhật ký lỗi trong kỳ tháng đang được lựa chọn (Hệ thống Reset điểm hàng tháng)
+            const period = appState.currentPeriod;
+            let filteredLogs = appState.logs.filter(l => l.date && l.date.startsWith(period));
+
+            // Lọc theo bộ phận phát hiện lỗi
             if (filterDept !== 'All') {
-                filteredLogs = appState.logs.filter(l => l.dept === filterDept);
+                filteredLogs = filteredLogs.filter(l => l.dept === filterDept);
             }
 
-            // Sort logs by date descending
+            // Sắp xếp các lỗi theo ngày mới nhất lên đầu
             filteredLogs.sort((a,b) => new Date(b.date) - new Date(a.date));
+
+            if (filteredLogs.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="8" class="text-center py-8 text-gray-400 italic">
+                            Không có ghi nhận lỗi vận hành nào trong chu kỳ này.
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
 
             filteredLogs.forEach(l => {
                 const adminName = appState.staff.find(s => s.code === l.staffCode)?.name || l.staffCode;
-                const errObj = ERRORS_CATALOG[l.dept].find(x => x.id === l.code);
+                const errObj = ERRORS_CATALOG[l.dept]?.find(x => x.id === l.code);
                 const penalty = errObj ? `-${errObj.pt}đ` : '0đ';
                 const severity = errObj ? errObj.severity : '';
 
-                let statusBadge = '';
-                if (l.approved === 'Approved') {
-                    statusBadge = '<span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200 text-[10px] font-bold">Đã Duyệt</span>';
-                } else if (l.approved === 'Cancelled') {
-                    statusBadge = '<span class="px-2 py-0.5 rounded bg-gray-100 text-gray-500 border border-gray-200 text-[10px] font-bold line-through">Hủy (Khách quan)</span>';
-                } else {
-                    statusBadge = '<span class="px-2 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200 text-[10px] font-bold">Chờ duyệt</span>';
-                }
-
                 const row = `
-                    <tr class="hover:bg-gray-50">
-                        <td class="px-3 py-3 font-medium text-gray-900">${formatDate(l.date)}</td>
+                    <tr class="hover:bg-gray-50 border-b border-gray-100">
+                        <!-- Ngày ghi nhận được định dạng thành dd/mm/yyyy hiển thị bên ngoài -->
+                        <td class="px-3 py-3 font-medium text-gray-900 whitespace-nowrap">${formatDate(l.date)}</td>
                         <td class="px-3 py-3">
                             <div class="font-bold text-gray-800 text-[11px]">${adminName}</div>
+                            <div class="text-[10px] text-gray-400 font-mono">${l.staffCode}</div>
                         </td>
                         <td class="px-3 py-3 font-semibold text-gray-500">${l.dept}</td>
                         <td class="px-3 py-3 font-mono text-emerald-700 font-bold" title="${errObj ? errObj.desc : ''}">${l.code}</td>
-                        <td class="px-3 py-3">
-                            <span class="font-extrabold ${severity === 'Nặng' ? 'text-red-600' : 'text-amber-600'}">${penalty}</span>
+                        
+                        <!-- Cột Mô tả chi tiết hiện trực tiếp ra ngoài -->
+                        <td class="px-3 py-3 text-gray-600 leading-normal max-w-xs break-words font-normal">
+                            ${l.desc || '<span class="text-gray-300 italic">Chưa có mô tả chi tiết</span>'}
                         </td>
-                        <td class="px-3 py-3">${statusBadge}</td>
+                        
+                        <td class="px-3 py-3 text-center whitespace-nowrap">
+                            <span class="font-extrabold text-[12px] ${severity === 'Nặng' ? 'text-red-600 bg-red-50 px-1.5 py-0.5 rounded border border-red-200' : 'text-amber-600 bg-amber-50 px-1.5 py-0.5 rounded border border-amber-200'}">${penalty}</span>
+                        </td>
+                        
+                        <!-- Cột Người ghi nhận hiển thị trực tiếp bên ngoài -->
+                        <td class="px-3 py-3 text-gray-700 font-medium whitespace-nowrap">${l.reporter || '<span class="text-gray-300 italic">Chưa rõ</span>'}</td>
+                        
                         <td class="px-3 py-3 text-center">
-                            <div class="flex justify-center gap-1.5">
-                                ${l.approved === 'Approved' ? `
-                                    <button onclick="setLogStatus(${l.id}, 'Cancelled')" class="text-amber-600 hover:text-amber-800 font-semibold" title="Phê duyệt hủy do nguyên nhân khách quan">
-                                        <i class="fa-solid fa-ban"></i> Hủy phạt
-                                    </button>
-                                ` : `
-                                    <button onclick="setLogStatus(${l.id}, 'Approved')" class="text-emerald-600 hover:text-emerald-800 font-semibold" title="Khôi phục trạng thái phạt">
-                                        <i class="fa-solid fa-check"></i> Phạt lại
-                                    </button>
-                                `}
-                                <span class="text-gray-300">|</span>
-                                <button onclick="deleteLog(${l.id})" class="text-red-500 hover:text-red-700" title="Xóa hẳn dòng ghi nhận">
-                                    <i class="fa-solid fa-trash"></i>
-                                </button>
-                            </div>
+                            <button onclick="deleteLog(${l.id})" class="text-red-500 hover:text-red-700 p-1 rounded hover:bg-red-50 transition" title="Xóa ghi nhận lỗi này">
+                                <i class="fa-solid fa-trash-can text-sm"></i>
+                            </button>
                         </td>
                     </tr>
                 `;
@@ -867,6 +1004,7 @@
         // ADD NEW LOG RECORD
         function handleLogError(e) {
             e.preventDefault();
+            // Lấy giá trị ngầm (Y-m-d) từ Flatpickr thông qua ID gốc
             const date = document.getElementById('log-date').value;
             const dept = document.getElementById('log-dept').value;
             const staffCode = document.getElementById('log-admin').value;
@@ -875,8 +1013,20 @@
             const reporter = document.getElementById('log-reporter').value;
 
             if(!date || !dept || !staffCode || !code || !desc || !reporter) {
-                alert("Vui lòng nhập đầy đủ các trường thông tin có dấu *");
+                alert("Vui lòng nhập đầy đủ các trường thông tin bắt buộc (*)");
                 return;
+            }
+
+            // Xác định kỳ tháng của ngày lỗi vừa nhập (YYYY-MM)
+            const inputPeriod = date.substring(0, 7);
+            
+            // Hỏi xác nhận nếu ngày nhập khác với kỳ đánh giá đang làm việc trên Header
+            if (inputPeriod !== appState.currentPeriod) {
+                const parts = inputPeriod.split('-');
+                const confirmMsg = `Ngày lỗi bạn vừa chọn thuộc Tháng ${parts[1]}/${parts[0]}, khác với Kỳ Đánh Giá đang chọn trên Header (${appState.currentPeriod.split('-').reverse().join('/')}).\n\nBạn có chắc chắn muốn lưu lỗi vào chu kỳ Tháng ${parts[1]}/${parts[0]} không?`;
+                if (!confirm(confirmMsg)) {
+                    return;
+                }
             }
 
             const newId = appState.logs.length > 0 ? Math.max(...appState.logs.map(o => o.id)) + 1 : 1;
@@ -888,34 +1038,29 @@
                 dept,
                 code,
                 desc,
-                reporter,
-                approved: "Approved"
+                reporter
             });
 
-            // Reset form partly
+            // Reset một phần form nhập liệu
             document.getElementById('log-desc').value = '';
             
+            // Cập nhật kỳ làm việc về đúng chu kỳ của lỗi vừa thêm để hiển thị ngay lập tức
+            appState.currentPeriod = inputPeriod;
+            document.getElementById('period-selector').value = inputPeriod;
+
             saveState();
-            alert("Đã ghi nhận lỗi vận hành vào hệ thống thành công!");
+            alert("Đã ghi nhận lỗi vận hành vào hệ thống và tự động cập nhật bảng điểm!");
         }
 
         function resetLogForm() {
             document.getElementById('error-log-form').reset();
             filterErrorSelection();
-        }
-
-        // UPDATE STATUS LOG (e.g. Cancel due to system issues)
-        function setLogStatus(logId, status) {
-            const index = appState.logs.findIndex(l => l.id === logId);
-            if(index !== -1) {
-                appState.logs[index].approved = status;
-                saveState();
-            }
+            setDefaultLogDate();
         }
 
         // DELETE RECORD LOG
         function deleteLog(logId) {
-            if(confirm("Bạn có chắc chắn muốn xóa bản ghi lỗi này khỏi lịch sử hệ thống không?")) {
+            if(confirm("Bạn có chắc chắn muốn xóa bản ghi lỗi vận hành này khỏi lịch sử hệ thống không?")) {
                 appState.logs = appState.logs.filter(l => l.id !== logId);
                 saveState();
             }
@@ -949,10 +1094,10 @@
 
             populateAdminDropdowns();
             saveState();
-            alert("Thành công! Đã thêm nhân sự Sales Admin mới.");
+            alert("Thành công! Đã thêm hồ sơ nhân sự Sales Admin mới vào cơ sở dữ liệu năm.");
         }
 
-        // ADJUST STAFF BBVP (HỒ SƠ GỐC)
+        // ADJUST STAFF BBVP (HỒ SƠ GỐC CẢ NĂM)
         function adjustStaffBBVP(code, amount) {
             const index = appState.staff.findIndex(s => s.code === code);
             if(index !== -1) {
@@ -968,7 +1113,7 @@
             const s = appState.staff.find(x => x.code === code);
             if (s) {
                 const current = s.baseBBVP || 0;
-                const newBBStr = prompt(`Cập nhật số Biên bản vi phạm (BBVP) cũ trong hồ sơ của nhân sự: ${s.name}\nHiện tại: ${current} BBVP.\nNhập số mới:`, current);
+                const newBBStr = prompt(`Cập nhật số Biên bản vi phạm (BBVP) trong hồ sơ gốc năm của nhân sự: ${s.name}\nHiện tại: ${current} BBVP.\nNhập số mới:`, current);
                 if (newBBStr !== null) {
                     const newBB = parseInt(newBBStr);
                     if (!isNaN(newBB) && newBB >= 0) {
@@ -983,14 +1128,14 @@
 
         // REMOVE STAFF
         function removeStaff(code) {
-            if(confirm(`Xác nhận xóa Sales Admin [${code}] ra khỏi danh sách theo dõi? Việc này không xóa lịch sử lỗi nhưng tên nhân viên sẽ hiển thị dạng mã.`)) {
+            if(confirm(`Xác nhận xóa Sales Admin [${code}] ra khỏi danh sách theo dõi? Việc này không xóa lịch sử lỗi nhưng tên nhân viên sẽ hiển thị dạng mã số.`)) {
                 appState.staff = appState.staff.filter(s => s.code !== code);
                 populateAdminDropdowns();
                 saveState();
             }
         }
 
-        // UTILITY: FORMAT DATE
+        // UTILITY: FORMAT DATE FROM YYYY-MM-DD TO DD/MM/YYYY
         function formatDate(dStr) {
             if(!dStr) return '';
             const parts = dStr.split('-');
@@ -1000,47 +1145,55 @@
             return dStr;
         }
 
-        // EXPORT TO EXCEL COMPATIBLE FORMAT (HTML Table to Excel Download)
+        // EXPORT TO EXCEL COMPATIBLE FORMAT: TỔNG HỢP HIỆU SUẤT THÁNG
         function exportToExcel() {
-            let csvContent = "\ufeff"; // BOM for UTF-8
+            let csvContent = "\ufeff"; // BOM for UTF-8 compatibility with Excel
             csvContent += "CÔNG TY TNHH MTV TM CÔNG NGHỆ TÂN KIỀU\n";
-            csvContent += "BÁO CÁO HIỆU SUẤT VÀ TỔNG HỢP LỖI VẬN HÀNH SALES ADMIN\n";
-            csvContent += `Chu kỳ đánh giá tháng: 06/2026\n\n`;
+            csvContent += `BÁO CÁO HIỆU SUẤT VÀ TỔNG HỢP KỶ LUẬT SALES ADMIN\n`;
+            csvContent += `Kỳ tháng báo cáo: ${appState.currentPeriod.split('-').reverse().join('/')}\n\n`;
             
             // Header
-            csvContent += "Mã NV,Sales Admin,Điểm Gốc,Lỗi Nặng (-5đ),Lỗi Nhẹ (-2đ),Điểm Cuối (S),BBVP Hiện Tại,Cấp độ & Hình thức kỷ luật\n";
+            csvContent += "Mã NV,Sales Admin,Điểm Gốc Tháng,Lỗi Nặng (-5đ),Lỗi Nhẹ (-2đ),Điểm Cuối Tháng (S),BBVP Hồ Sơ Gốc,Cấp độ & Hình thức xử lý tháng này\n";
             
-            // Generate rows dynamically
+            const period = appState.currentPeriod;
+            const monthlyLogs = appState.logs.filter(l => l.date && l.date.startsWith(period));
+
             appState.staff.forEach(s => {
-                const activeErrors = appState.logs.filter(l => l.staffCode === s.code && l.approved === "Approved");
                 let n_n_n = 0;
                 let n_n_l = 0;
+                let directBBVP = 0;
+
+                const activeErrors = monthlyLogs.filter(l => l.staffCode === s.code);
                 activeErrors.forEach(err => {
-                    const catObj = ERRORS_CATALOG[err.dept].find(x => x.id === err.code);
+                    const catObj = ERRORS_CATALOG[err.dept]?.find(x => x.id === err.code);
                     if (catObj) {
                         if (catObj.pt === 5) n_n_n++;
                         if (catObj.pt === 2) n_n_l++;
+                        if (["SA_KT_04", "SA_QL_04", "SA_QL_05"].includes(err.code)) {
+                            directBBVP++;
+                        }
                     }
                 });
+                
                 let s_score = 100 - (n_n_n * 5) - (n_n_l * 2);
                 if (s_score < 0) s_score = 0;
 
                 let level = "An toàn";
                 let ruleText = "Hoàn thành tốt công việc.";
-                const totalBBVP = (s.baseBBVP || 0);
+                const totalBBVP = (s.baseBBVP || 0) + directBBVP;
 
                 if (s_score < 80 && s_score >= 65) {
                     level = "Mức 1";
                     ruleText = "Nhắc nhở/Khiển trách lời nói";
                 } else if (s_score < 65) {
                     const projected = totalBBVP + 1;
-                    if(projected === 1) { level = "Mức 2"; ruleText = "Lập BBVP Lần 1 và Trừ KPI"; }
+                    if(projected === 1) { level = "Mức 2"; ruleText = "Lập BBVP Lần 1 và Trừ KPI tháng"; }
                     else if(projected === 2) { level = "Mức 3"; ruleText = "Lập BBVP Lần 2 và Giám sát đặc biệt"; }
-                    else if(projected === 3) { level = "Mức 4"; ruleText = "Lập BBVP Lần 3 và Chậm nâng lương"; }
+                    else if(projected === 3) { level = "Mức 4"; ruleText = "Lập BBVP Lần 3 và Kéo dài thời hạn xét nâng lương"; }
                     else { level = "Mức 5"; ruleText = "Đơn phương chấm dứt HĐLĐ (Sa thải)"; }
                 }
 
-                csvContent += `"${s.code}","${s.name}",100,${n_n_n},${n_n_l},${s_score},${totalBBVP},"${level} - ${ruleText}"\n`;
+                csvContent += `"${s.code}","${s.name}",100,${n_n_n},${n_n_l},${s_score},${s.baseBBVP},"${level} - ${ruleText}"\n`;
             });
 
             // Create download link
@@ -1048,7 +1201,57 @@
             const url = URL.createObjectURL(blob);
             const link = document.createElement("a");
             link.setAttribute("href", url);
-            link.setAttribute("download", "Bao_Cao_Hieu_Suat_Sales_Admin_Tan_Kieu.csv");
+            link.setAttribute("download", `Tan_Kieu_Hieu_Suat_Sales_Admin_${appState.currentPeriod.replace('-','_')}.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        // EXPORT TO EXCEL COMPATIBLE FORMAT: NHẬT KÝ LỖI CHI TIẾT
+        function exportLogsToExcel() {
+            let csvContent = "\ufeff"; // BOM for UTF-8 compatibility with Excel
+            csvContent += "CÔNG TY TNHH MTV TM CÔNG NGHỆ TÂN KIỀU\n";
+            csvContent += `DANH SÁCH CHI TIẾT NHẬT KÝ LỖI VẬN HÀNH SALES ADMIN\n`;
+            csvContent += `Kỳ tháng kết xuất: ${appState.currentPeriod.split('-').reverse().join('/')}\n\n`;
+            
+            // Header columns
+            csvContent += "Ngày lỗi,Mã Nhân Viên,Họ Tên Nhân Sự,Bộ Phận Ghi Nhận,Mã Lỗi,Hành Vi Vi Phạm Chi Tiết,Điểm Phạt,Người Ghi Nhận\n";
+            
+            const period = appState.currentPeriod;
+            const filterDept = document.getElementById('filter-log-dept').value;
+            
+            // Lấy danh sách lỗi đang được lọc theo tháng và bộ phận tương ứng
+            let filteredLogs = appState.logs.filter(l => l.date && l.date.startsWith(period));
+            if (filterDept !== 'All') {
+                filteredLogs = filteredLogs.filter(l => l.dept === filterDept);
+            }
+
+            // Sắp xếp ngày từ cũ đến mới để xuất báo cáo trình bày tuần tự
+            filteredLogs.sort((a,b) => new Date(a.date) - new Date(b.date));
+
+            if (filteredLogs.length === 0) {
+                csvContent += "Không có dữ liệu ghi nhận lỗi vận hành trong kỳ được chọn.\n";
+            } else {
+                filteredLogs.forEach(l => {
+                    const staffMember = appState.staff.find(s => s.code === l.staffCode);
+                    const adminName = staffMember ? staffMember.name : "Không tìm thấy NV";
+                    const errObj = ERRORS_CATALOG[l.dept]?.find(x => x.id === l.code);
+                    const penaltyPoints = errObj ? `-${errObj.pt}` : "0";
+                    
+                    // Escaping quotes for CSV
+                    const escapedDesc = l.desc ? l.desc.replace(/"/g, '""') : "";
+                    const escapedReporter = l.reporter ? l.reporter.replace(/"/g, '""') : "";
+
+                    csvContent += `"${formatDate(l.date)}","${l.staffCode}","${adminName}","${l.dept}","${l.code}","${escapedDesc}",${penaltyPoints},"${escapedReporter}"\n`;
+                });
+            }
+
+            // Download file
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement("a");
+            link.setAttribute("href", url);
+            link.setAttribute("download", `Tan_Kieu_Nhat_Ky_Loi_Sales_Admin_${appState.currentPeriod.replace('-','_')}.csv`);
             document.body.appendChild(link);
             link.click();
             document.body.removeChild(link);
